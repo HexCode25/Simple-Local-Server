@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Server Control Panel</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        
+        .card h2 {
+            color: #00d4ff;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .status-dot {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #ff4444;
+            box-shadow: 0 0 10px currentColor;
+        }
+        
+        .status-dot.running {
+            background: #00ff88;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #888;
+            font-size: 0.9rem;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: #fff;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff4444, #ff6b6b);
+            color: #fff;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #00ff88, #00d4ff);
+            color: #000;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,212,255,0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .info-item {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 10px;
+        }
+        
+        .info-item .label {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+        
+        .info-item .value {
+            color: #00d4ff;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        
+        .console {
+            background: #000;
+            border-radius: 10px;
+            padding: 15px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: #0f0;
+        }
+        
+        .console .log {
+            margin-bottom: 5px;
+        }
+        
+        .console .log.error {
+            color: #ff4444;
+        }
+        
+        .console .log.info {
+            color: #00d4ff;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            border-radius: 8px;
+            color: #888;
+            cursor: pointer;
+        }
+        
+        .tab.active {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: #fff;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .alert.success {
+            background: rgba(0,255,136,0.2);
+            border: 1px solid rgba(0,255,136,0.3);
+            color: #00ff88;
+        }
+        
+        .alert.error {
+            background: rgba(255,68,68,0.2);
+            border: 1px solid rgba(255,68,68,0.3);
+            color: #ff4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>⚙️ Server Control Panel</h1>
+        
+        <div class="card">
+            <h2>📊 Server Status</h2>
+            <div class="status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Stopped</span>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="label">Port</div>
+                    <div class="value" id="currentPort">8080</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Directory</div>
+                    <div class="value" id="currentDir">/</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">URL</div>
+                    <div class="value"><a href="#" id="currentUrl" onclick="openUrl(event)" style="color:#00d4ff;text-decoration:none;">http://localhost:8080</a></div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Started</div>
+                    <div class="value" id="startTime">-</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card" id="sitesCard" style="display:none;">
+            <h2>🌐 Available Sites</h2>
+            <div id="sitesList"></div>
+        </div>
+        
+        <div class="card">
+            <h2>🎛️ Controls</h2>
+            <div id="alert" class="alert"></div>
+            <button class="btn btn-success" id="startBtn" onclick="startServer()">▶️ Start Server</button>
+            <button class="btn btn-danger" id="stopBtn" onclick="stopServer()" disabled>⏹️ Stop Server</button>
+            <button class="btn btn-primary" onclick="restartServer()">🔄 Restart</button>
+        </div>
+        
+        <div class="card">
+            <h2>⚙️ Settings</h2>
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('server')">Server</button>
+                <button class="tab" onclick="showTab('config')">Config</button>
+            </div>
+            
+            <div class="tab-content active" id="tab-server">
+                <div class="form-group">
+                    <label>Port</label>
+                    <input type="number" id="portInput" value="8080" min="1" max="65535">
+                </div>
+                <div class="form-group">
+                    <label>Directory</label>
+                    <div style="display:flex;gap:10px;">
+                        <input type="text" id="dirInput" placeholder="C:\Projects\MySite" style="flex:1;">
+                        <button class="btn btn-primary" onclick="selectFolder()" style="margin:0;">📁 Browse</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="applySettings()">✓ Apply Settings</button>
+            </div>
+            
+            <div class="tab-content" id="tab-config">
+                <div class="form-group">
+                    <label>Live Reload</label>
+                    <select id="liveReloadInput">
+                        <option value="true">Enabled</option>
+                        <option value="false">Disabled</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Auto Open Browser</label>
+                    <select id="autoOpenInput">
+                        <option value="true">Yes</option>
+                        <option value="false">No</option>
+                    </select>
+                </div>
+                <button class="btn btn-primary" onclick="saveConfig()">💾 Save Config</button>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>📝 Console Output</h2>
+            <div class="console" id="console"></div>
+            <button class="btn btn-primary" onclick="clearConsole()" style="margin-top:10px;">🗑️ Clear</button>
+        </div>
+    </div>
+    
+    <script>
+        let serverRunning = false;
+        
+        function log(msg, type = 'info') {
+            const consoleEl = document.getElementById('console');
+            const time = new Date().toLocaleTimeString();
+            consoleEl.innerHTML += `<div class="log ${type}">[${time}] ${msg}</div>`;
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+        
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.textContent = message;
+            alert.className = `alert ${type}`;
+            alert.style.display = 'block';
+            setTimeout(() => alert.style.display = 'none', 3000);
+        }
+        
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+        }
+        
+        function updateStatus(running, port, dir, serverStartTime) {
+            serverRunning = running;
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const urlLink = document.getElementById('currentUrl');
+            
+            if (running) {
+                dot.classList.add('running');
+                text.textContent = 'Running';
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                document.getElementById('currentPort').textContent = port;
+                document.getElementById('currentDir').textContent = dir.split(/[/\\]/).pop() || '/';
+                urlLink.href = `http://localhost:${port}`;
+                urlLink.textContent = `http://localhost:${port}`;
+                if (serverStartTime) {
+                    startTimeDate = serverStartTime;
+                    startTimeSet = true;
+                }
+            } else {
+                dot.classList.remove('running');
+                text.textContent = 'Stopped';
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                startTimeSet = false;
+            }
+        }
+        
+        function openUrl(event) {
+            event.preventDefault();
+            const url = document.getElementById('currentUrl').href;
+            window.open(url, '_blank');
+        }
+        
+        let startTimeSet = false;
+        let startTimeDate = null;
+        
+        function formatUptime(startDate) {
+            const seconds = Math.floor((Date.now() - startDate) / 1000);
+            if (seconds < 60) return seconds + 's';
+            const minutes = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            if (minutes < 60) return minutes + 'm ' + secs + 's';
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            return hours + 'h ' + mins + 'm';
+        }
+        
+        setInterval(() => {
+            if (startTimeSet && startTimeDate) {
+                document.getElementById('startTime').textContent = formatUptime(startTimeDate);
+            }
+        }, 1000);
+        
+        function startServer() {
+            const port = document.getElementById('portInput').value;
+            const dir = document.getElementById('dirInput').value;
+            
+            log(`Starting server on port ${port}...`);
+            
+            fetch('/api/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ port, dir })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    log(`Server started on port ${port}`, 'info');
+                    showAlert('Server started!', 'success');
+                    updateStatus(true, port, dir);
+                } else {
+                    log(`Error: ${data.error}`, 'error');
+                    showAlert(data.error, 'error');
+                }
+            })
+            .catch(e => {
+                log(`Error: ${e.message}`, 'error');
+                showAlert('Failed to start server', 'error');
+            });
+        }
+        
+        function stopServer() {
+            log('Stopping server...');
+            
+            fetch('/api/stop', {method: 'POST'})
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    log('Server stopped', 'info');
+                    showAlert('Server stopped!', 'success');
+                    updateStatus(false);
+                }
+            })
+            .catch(e => log(`Error: ${e.message}`, 'error'));
+        }
+        
+        function restartServer() {
+            log('Restarting server...');
+            stopServer();
+            setTimeout(startServer, 1000);
+        }
+        
+        function applySettings() {
+            const port = document.getElementById('portInput').value;
+            const dir = document.getElementById('dirInput').value;
+            
+            log(`Applying settings: port=${port}, dir=${dir}...`);
+            
+            fetch('/api/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ port: port, dir: dir })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('Settings applied & server restarted!', 'success');
+                    log(`Server restarted on port ${port}`, 'info');
+                    updateStatus(true, port, dir);
+                } else {
+                    showAlert(data.error || 'Failed to apply settings', 'error');
+                }
+            })
+            .catch(e => {
+                log(`Error: ${e.message}`, 'error');
+                showAlert('Failed to apply settings', 'error');
+            });
+        }
+        
+        function saveConfig() {
+            const liveReload = document.getElementById('liveReloadInput').value === 'true';
+            const autoOpen = document.getElementById('autoOpenInput').value === 'true';
+            
+            fetch('/api/config', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ liveReload, autoOpen })
+            })
+            .then(r => r.json())
+            .then(data => {
+                showAlert('Config saved!', 'success');
+            });
+        }
+        
+        function selectFolder() {
+            log('Opening folder dialog...');
+            
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 120000);
+            
+            fetch('/api/selectFolder', { signal: controller.signal })
+            .then(r => r.text())
+            .then(text => {
+                clearTimeout(timeout);
+                try {
+                    const data = JSON.parse(text);
+                    if (data.path) {
+                        document.getElementById('dirInput').value = data.path;
+                        log(`Selected: ${data.path}`);
+                    } else {
+                        log('No folder selected');
+                    }
+                } catch(e) {
+                    log('Error: ' + text, 'error');
+                }
+            })
+            .catch(e => {
+                clearTimeout(timeout);
+                if (e.name === 'AbortError') {
+                    log('Timed out - close dialog and try again');
+                } else {
+                    log('Error: ' + e.message, 'error');
+                }
+            });
+        }
+        
+        function clearConsole() {
+            document.getElementById('console').innerHTML = '';
+        }
+        
+        log('Control panel loaded');
+        
+        fetch('/api/status')
+        .then(r => r.json())
+        .then(data => {
+            if (data.running) {
+                updateStatus(true, data.port, data.dir, data.startTime);
+            }
+        });
+        
+        function scanIndexes() {
+            fetch('/api/scanIndexes')
+            .then(r => r.json())
+            .then(data => {
+                const card = document.getElementById('sitesCard');
+                const list = document.getElementById('sitesList');
+                
+                if (data.indexes && data.indexes.length > 0) {
+                    card.style.display = 'block';
+                    list.innerHTML = data.indexes.map(idx => {
+                        const url = `http://localhost:${document.getElementById('currentPort').textContent}${idx}`;
+                        return `<a href="${url}" target="_blank" style="display:block;padding:10px;margin:5px 0;background:rgba(255,255,255,0.1);border-radius:8px;color:#fff;text-decoration:none;">🌐 ${idx}</a>`;
+                    }).join('');
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+        
+        scanIndexes();
+        
+        setInterval(() => {
+            fetch('/api/status')
+            .then(r => r.json())
+            .then(data => {
+                if (data.running) {
+                    updateStatus(true, data.port, data.dir, data.startTime);
+                }
+            });
+            scanIndexes();
+        }, 5000);
+    </script>
+</body>
+</html>

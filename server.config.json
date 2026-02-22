@@ -1,0 +1,7 @@
+{
+  "port": 8080,
+  "rootDir": "",
+  "liveReload": true,
+  "openBrowser": true,
+  "webGui": true
+}

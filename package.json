@@ -1,0 +1,14 @@
+{
+  "name": "local-server",
+  "version": "1.0.0",
+  "description": "A flexible local server with live reload",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "serve": "node server.js"
+  },
+  "dependencies": {
+    "chokidar": "^3.5.3",
+    "ws": "^8.14.2"
+  }
+}
